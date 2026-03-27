@@ -82,12 +82,16 @@ export default function App() {
         ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
         @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
         @keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
-        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
         .card{transition:box-shadow .2s,transform .2s;cursor:pointer;}
         .card:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(0,0,0,.12)!important;}
         .btn{cursor:pointer;transition:all .18s;border:none;outline:none;}
         .btn:hover{filter:brightness(1.08);}
         input,select,textarea{outline:none;font-family:inherit;}
+        @media (max-width: 768px) {
+          .admin-tabs { flex-wrap: wrap; }
+          .admin-tabs button { padding: 6px 12px !important; font-size: 11px !important; }
+          .stats-grid { grid-template-columns: 1fr 1fr !important; }
+        }
       `}</style>
 
       {panel === "login" ? (
@@ -541,12 +545,11 @@ function SubmitForm({ form, setForm, onSubmit }) {
 //  ADMIN PANEL
 // ════════════════════════════════════════════════════════════
 function AdminPanel({ entries, pending, approve, reject, onAdd, onDelete, onToggleFeatured, onLogout }) {
-  const [tab, setTab] = useState("dashboard"); // dashboard | pending | entries | addNew
+  const [tab, setTab] = useState("dashboard");
   const [search, setSearch] = useState("");
   const [selCat, setSelCat] = useState("all");
   const [form, setForm] = useState({ name:"",designation:"",office:"",category:"admin",phone:"",phone2:"",address:"",email:"",featured:false });
   const [addDone, setAddDone] = useState(false);
-  const [editId, setEditId] = useState(null);
   const [confirmDel, setConfirmDel] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -564,14 +567,14 @@ function AdminPanel({ entries, pending, approve, reject, onAdd, onDelete, onTogg
   }, [approved, selCat, search]);
 
   const handleApprove = (id) => { approve(id); showToast("✅ তথ্য অনুমোদিত হয়েছে!"); };
-  const handleReject = (id) => { reject(id); showToast("❌ তথ্য প্রত্যাখ্যান করা হয়েছে।","error"); };
+  const handleReject = (id) => { reject(id); showToast("❌ তথ্য প্রত্যাখ্যান করা হয়েছে.","error"); };
   const handleAdd = () => {
     if (!form.name || !form.phone || !form.designation) return;
     onAdd({ ...form, id:genId(), approved:true });
     setAddDone(true); showToast("✅ নতুন তথ্য সফলভাবে যোগ হয়েছে!");
     setTimeout(() => { setAddDone(false); setForm({ name:"",designation:"",office:"",category:"admin",phone:"",phone2:"",address:"",email:"",featured:false }); }, 2000);
   };
-  const handleDelete = (id) => { onDelete(id); setConfirmDel(null); showToast("🗑️ তথ্য মুছে ফেলা হয়েছে।","error"); };
+  const handleDelete = (id) => { onDelete(id); setConfirmDel(null); showToast("🗑️ তথ্য মুছে ফেলা হয়েছে.","error"); };
 
   const TABS = [
     { id:"dashboard", label:"ড্যাশবোর্ড", icon:"📊" },
@@ -608,7 +611,7 @@ function AdminPanel({ entries, pending, approve, reject, onAdd, onDelete, onTogg
               <div style={{ color:"#64748b", fontSize:11 }}>ডুমুরিয়া উপজেলা পোর্টাল</div>
             </div>
           </div>
-          <div style={{ display:"flex", gap:6 }}>
+          <div style={{ display:"flex", gap:6, flexWrap:"wrap" }} className="admin-tabs">
             {TABS.map(t => (
               <button key={t.id} className="btn" onClick={() => setTab(t.id)} style={{
                 background: tab===t.id ? "#1d4ed8" : "rgba(255,255,255,.06)",
@@ -637,7 +640,7 @@ function AdminPanel({ entries, pending, approve, reject, onAdd, onDelete, onTogg
               <div style={{ color:"#64748b" }}>পোর্টালের সামগ্রিক অবস্থা এক নজরে</div>
             </div>
 
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:16, marginBottom:28 }}>
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:16, marginBottom:28 }} className="stats-grid">
               {[
                 { icon:"📋", label:"মোট এন্ট্রি", value:approved.length, bg:"#dbeafe", color:"#1d4ed8" },
                 { icon:"⏳", label:"অপেক্ষমাণ অনুমোদন", value:pending.length, bg:"#fef3c7", color:"#d97706" },
@@ -664,9 +667,14 @@ function AdminPanel({ entries, pending, approve, reject, onAdd, onDelete, onTogg
                     সব দেখুন
                   </button>
                 </div>
-                {pending.map(p => (
+                {pending.slice(0, 3).map(p => (
                   <PendingRow key={p.id} p={p} onApprove={() => handleApprove(p.id)} onReject={() => handleReject(p.id)} />
                 ))}
+                {pending.length > 3 && (
+                  <div style={{ textAlign:"center", marginTop:12, color:"#64748b", fontSize:12 }}>
+                    এবং আরও {pending.length - 3}টি অপেক্ষমাণ...
+                  </div>
+                )}
               </div>
             )}
 
@@ -748,7 +756,7 @@ function AdminPanel({ entries, pending, approve, reject, onAdd, onDelete, onTogg
               <div>
                 <h2 style={{ fontSize:20, fontWeight:700, color:"#1e293b" }}>📋 সকল তথ্য ({approved.length})</h2>
               </div>
-              <div style={{ display:"flex", gap:10 }}>
+              <div style={{ display:"flex", gap:10, flexWrap:"wrap" }}>
                 <input value={search} onChange={e => setSearch(e.target.value)}
                   placeholder="খুঁজুন..."
                   style={{ ...inputStyle, width:200 }} />
@@ -759,10 +767,10 @@ function AdminPanel({ entries, pending, approve, reject, onAdd, onDelete, onTogg
               </div>
             </div>
 
-            <div style={{ background:"#fff", borderRadius:20, overflow:"hidden",
+            <div style={{ background:"#fff", borderRadius:20, overflow:"auto",
               border:"1.5px solid #f1f5f9", boxShadow:"0 2px 10px rgba(0,0,0,.05)" }}>
               <div style={{ overflowX:"auto" }}>
-                <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
+                <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13, minWidth:800 }}>
                   <thead>
                     <tr style={{ background:"linear-gradient(135deg,#0f172a,#1e293b)", color:"#fff" }}>
                       {["নাম","পদবি","অফিস","মোবাইল","ক্যাটাগরি","ফিচার্ড","কার্যক্রম"].map(h => (
